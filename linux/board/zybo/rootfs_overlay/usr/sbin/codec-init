@@ -7,16 +7,25 @@
 set -e
 ADDR=0x1a
 
+# Weg 1: I2C0 des PS über EMIO (i2cset). Weg 2, falls das scheitert:
+# Bit-Bang über ein AXI-Register im FPGA (zybo-synth i2c-write).
+# Mit "codec-init bitbang" geht es direkt über Weg 2.
+MODE=${1:-auto}
 BUS=""
 for d in /sys/bus/i2c/devices/i2c-*; do
     if grep -q "e0004000" "$d/name" 2>/dev/null; then BUS=${d##*/i2c-}; fi
 done
-[ -n "$BUS" ] || { echo "codec-init: I2C0 (e0004000) nicht gefunden" >&2; exit 1; }
+[ -n "$BUS" ] || MODE=bitbang
 
 w() {  # w <reg> <9-Bit-Wert>
     b1=$(( ($1 << 1) | (($2 >> 8) & 1) ))
     b2=$(( $2 & 0xff ))
-    i2cset -y "$BUS" $ADDR $b1 $b2
+    if [ "$MODE" != bitbang ]; then
+        if i2cset -y "$BUS" $ADDR $b1 $b2 2>/dev/null; then MODE=emio; return 0; fi
+        echo "codec-init: I2C über EMIO antwortet nicht, nehme Bit-Bang"
+        MODE=bitbang
+    fi
+    zybo-synth i2c-write $ADDR $b1 $b2
 }
 
 w 0x0f 0x000   # Reset
@@ -30,4 +39,4 @@ w 0x08 0x000   # Abtastrate: Normalmodus, 256 fs, "48 kHz"
 sleep 1
 w 0x09 0x001   # Interface aktivieren
 w 0x06 0x067   # Ausgang einschalten
-echo "codec-init: SSM2603 an I2C-Bus $BUS konfiguriert"
+echo "codec-init: SSM2603 konfiguriert (Weg: $MODE)"

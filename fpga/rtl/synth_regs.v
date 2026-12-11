@@ -12,6 +12,12 @@
 //  0x11C  STATUS   R       [3:0] aktive Stimmen, [31:8] Samples (Bit 8..31 des Zählers)
 //  0x120 + 8*n  FREQn  RW  Phaseninkrement Stimme n = f * 2^32 / fs
 //  0x124 + 8*n  GATEn  RW  [0] Taste gedrückt
+//  0x140  I2C      RW      Diagnose und Bit-Bang-Ersatz für I2C zum Codec
+//                          Lesen:  [0] SCL-Pin  [1] SDA-Pin  (Pegel am Pin)
+//                                  [2] SCL_O [3] SDA_O [4] SCL_T [5] SDA_T (vom PS über EMIO)
+//                                  [18:16] wie geschrieben
+//                          Schreiben: [16] 1 = Pins vom AXI steuern statt vom PS
+//                                     [17] SCL auf low ziehen  [18] SDA auf low ziehen
 `default_nettype none
 
 module synth_regs (
@@ -32,6 +38,8 @@ module synth_regs (
     output reg  [15:0]  cutoff,
     output reg  [127:0] phase_inc,
     output reg  [3:0]   gate,
+    output reg  [2:0]   i2c_bb,
+    input  wire [5:0]   i2c_status,
     input  wire [3:0]   active,
     input  wire [31:0]  sample_count
 );
@@ -47,6 +55,7 @@ module synth_regs (
             cutoff    <= 16'hFFFF;
             phase_inc <= 0;
             gate      <= 0;
+            i2c_bb    <= 0;
         end else if (wr && waddr[8]) begin
             case (waddr[7:2])
                 6'h00: sctrl    <= wdata;
@@ -56,6 +65,7 @@ module synth_regs (
                 6'h04: sustain  <= wdata[15:0];
                 6'h05: release_ <= wdata[23:0];
                 6'h06: cutoff   <= wdata[15:0];
+                6'h10: i2c_bb   <= wdata[18:16];
                 default: ;
             endcase
             for (n = 0; n < 4; n = n + 1) begin
@@ -83,6 +93,7 @@ module synth_regs (
             8'h34: rdata <= {31'h0, gate[2]};
             8'h38: rdata <= phase_inc[127:96];
             8'h3C: rdata <= {31'h0, gate[3]};
+            8'h40: rdata <= {13'h0, i2c_bb, 10'h0, i2c_status};
             default: rdata <= 32'hDEAD_BEEF;
         endcase
     end

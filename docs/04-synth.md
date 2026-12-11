@@ -108,6 +108,15 @@ cd /tmp/www && python3 -m http.server --cgi 8000   # dann http://localhost:8000/
 ```bash
 cat /sys/class/fpga_manager/fpga0/state   # muss "operating" sein
 zybo-synth status                          # "samples" muss steigen
-i2cdetect -y 0                             # 1a = Codec gefunden
-codec-init                                 # Codec von Hand konfigurieren
+zybo-synth i2c                             # Pegel und EMIO-Signale der I2C-Leitungen
+zybo-synth i2c-scan                        # Bus per Bit-Bang absuchen, 0x1a = Codec
+codec-init                                 # Codec konfigurieren (EMIO, sonst Bit-Bang)
+codec-init bitbang                         # direkt über Bit-Bang
 ```
+
+`i2cdetect -y 0` zeigt den Codec nicht, weil der I2C-Controller des Zynq
+keinen „Quick Write“ kann und die Adresse 0x1a beim Suchen überspringt.
+
+**Ersatzweg ohne EMIO:** Das Register 0x140 kann die beiden I2C-Pins direkt
+über AXI steuern. `zybo-synth i2c-write` und `codec-init` nutzen das
+automatisch, wenn der PS-I2C über EMIO nicht antwortet.

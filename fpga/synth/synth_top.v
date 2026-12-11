@@ -83,8 +83,12 @@ module synth_top (
         .EMIOI2C0SDATN  (sda_t)
     );
 
-    IOBUF iobuf_scl (.I(scl_o), .T(scl_t), .O(scl_i), .IO(ac_scl));
-    IOBUF iobuf_sda (.I(sda_o), .T(sda_t), .O(sda_i), .IO(ac_sda));
+    // i2c_bb[0] = 1: Pins werden über AXI-Register gesteuert (Bit-Bang-Ersatz)
+    wire [2:0] i2c_bb;
+    IOBUF iobuf_scl (.I(i2c_bb[0] ? 1'b0 : scl_o), .T(i2c_bb[0] ? ~i2c_bb[1] : scl_t),
+                     .O(scl_i), .IO(ac_scl));
+    IOBUF iobuf_sda (.I(i2c_bb[0] ? 1'b0 : sda_o), .T(i2c_bb[0] ? ~i2c_bb[2] : sda_t),
+                     .O(sda_i), .IO(ac_sda));
 
     wire [11:0] reg_waddr, reg_raddr;
     wire        reg_wr, reg_rd;
@@ -147,6 +151,13 @@ module synth_top (
     wire         sample_req;
     wire signed [15:0] sample;
 
+    reg [1:0] scl_s, sda_s;
+    always @(posedge clk) begin
+        scl_s <= {scl_s[0], scl_i};
+        sda_s <= {sda_s[0], sda_i};
+    end
+    wire [5:0] i2c_status = {sda_t, scl_t, sda_o, scl_o, sda_s[1], scl_s[1]};
+
     reg [31:0] sample_count;
     always @(posedge clk)
         if (!rst_n) sample_count <= 0;
@@ -159,6 +170,7 @@ module synth_top (
         .sctrl(sctrl), .volume(volume), .attack(attack), .decay(decay),
         .sustain(sustain), .release_(release_), .cutoff(cutoff),
         .phase_inc(phase_inc), .gate(gate),
+        .i2c_bb(i2c_bb), .i2c_status(i2c_status),
         .active(active), .sample_count(sample_count)
     );
 

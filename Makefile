@@ -46,7 +46,9 @@ $(BUILDROOT_DIR)/Makefile:
 $(BR_OUT)/.config: $(BUILDROOT_DIR)/Makefile linux/configs/zybo_defconfig
 	$(BR_MAKE) zybo_defconfig
 
+# Eigene Pakete (lokale Quellen) jedes Mal frisch übernehmen
 linux: $(BR_OUT)/.config
+	$(BR_MAKE) zybo-ctl-dirclean zybo-synth-dirclean
 	$(BR_MAKE)
 	@echo
 	@echo "SD-Karten-Image: $(BR_OUT)/images/sdcard.img"

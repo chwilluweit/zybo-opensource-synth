@@ -28,7 +28,7 @@ enum {
     R_ID = 0x000,
     S_CTRL = 0x100, S_VOL = 0x104, S_ATT = 0x108, S_DEC = 0x10C,
     S_SUS = 0x110, S_REL = 0x114, S_CUT = 0x118, S_STATUS = 0x11C,
-    S_FREQ0 = 0x120, S_GATE0 = 0x124,
+    S_FREQ0 = 0x120, S_GATE0 = 0x124, S_I2C = 0x140,
 };
 
 static volatile uint32_t *regs;
@@ -158,6 +158,51 @@ static int cgi(void)
     return 0;
 }
 
+/* ---- I2C per Bit-Bang über das Register S_I2C (Ersatz für EMIO) ---- */
+#define BB_EN   (1u << 16)
+#define BB_SCL0 (1u << 17)   /* SCL auf low ziehen */
+#define BB_SDA0 (1u << 18)   /* SDA auf low ziehen */
+static uint32_t bb;
+static void bb_set(int scl, int sda)
+{
+    bb = BB_EN | (scl ? 0 : BB_SCL0) | (sda ? 0 : BB_SDA0);
+    wr(S_I2C, bb);
+    usleep(5);
+}
+static int bb_sda(void) { return (rd(S_I2C) >> 1) & 1; }
+static int bb_scl(void) { return rd(S_I2C) & 1; }
+static void bb_start(void) { bb_set(1, 1); bb_set(1, 0); bb_set(0, 0); }
+static void bb_stop(void)  { bb_set(0, 0); bb_set(1, 0); bb_set(1, 1); }
+static int bb_byte(uint8_t b)     /* 1 = ACK */
+{
+    for (int i = 7; i >= 0; i--) {
+        int bit = (b >> i) & 1;
+        bb_set(0, bit); bb_set(1, bit); bb_set(0, bit);
+    }
+    bb_set(0, 1); bb_set(1, 1);
+    int ack = !bb_sda();
+    bb_set(0, 1);
+    return ack;
+}
+static int bb_write(uint8_t addr, const uint8_t *d, int n)
+{
+    bb_start();
+    int ok = bb_byte(addr << 1);
+    for (int i = 0; ok && i < n; i++) ok = bb_byte(d[i]);
+    bb_stop();
+    return ok;
+}
+static void bb_release(void) { wr(S_I2C, 0); }
+
+static void i2c_status(void)
+{
+    uint32_t v = rd(S_I2C);
+    printf("Pins:     SCL=%u SDA=%u\n", v & 1, (v >> 1) & 1);
+    printf("PS/EMIO:  SCL_O=%u SDA_O=%u SCL_T=%u SDA_T=%u (T=1: losgelassen)\n",
+           (v >> 2) & 1, (v >> 3) & 1, (v >> 4) & 1, (v >> 5) & 1);
+    printf("Bit-Bang: %s\n", (v & BB_EN) ? "aktiv" : "aus (Pins gehören dem PS)");
+}
+
 static void usage(void)
 {
     puts("Aufruf: zybo-synth <befehl>\n"
@@ -166,7 +211,10 @@ static void usage(void)
          "  off <0..3>              Stimme loslassen\n"
          "  play <hz> [ms]          Ton auf Stimme 0 spielen (Standard 500 ms)\n"
          "  set <name> <wert> ...   wave 0..3, vol 0..255, a/d/r in ms,\n"
-         "                          s 0..100 %, cut 0..100 %, mute 0/1");
+         "                          s 0..100 %, cut 0..100 %, mute 0/1\n"
+         "  i2c                     Zustand der Codec-I2C-Leitungen\n"
+         "  i2c-scan                Bus per Bit-Bang absuchen\n"
+         "  i2c-write <addr> <byte>...  per Bit-Bang schreiben (an EMIO vorbei)");
 }
 
 int main(int argc, char **argv)
@@ -186,6 +234,21 @@ int main(int argc, char **argv)
         note(0, 0, 0);
     } else if (!strcmp(argv[1], "set") && argc >= 4 && argc % 2 == 0) {
         for (int i = 2; i + 1 < argc; i += 2) set_param(argv[i], atof(argv[i + 1]));
+    } else if (!strcmp(argv[1], "i2c")) {
+        i2c_status();
+    } else if (!strcmp(argv[1], "i2c-scan")) {
+        bb_set(1, 1);
+        printf("Leerlauf: SCL=%d SDA=%d (beide müssen 1 sein, sonst fehlen Pull-ups)\n",
+               bb_scl(), bb_sda());
+        for (int a = 0x08; a < 0x78; a++)
+            if (bb_write(a, NULL, 0)) printf("Gerät gefunden: 0x%02x\n", a);
+        bb_release();
+    } else if (!strcmp(argv[1], "i2c-write") && argc >= 4) {
+        uint8_t d[16]; int n = 0;
+        for (int i = 3; i < argc && n < 16; i++) d[n++] = strtoul(argv[i], NULL, 0);
+        int ok = bb_write(strtoul(argv[2], NULL, 0), d, n);
+        bb_release();
+        if (!ok) { fprintf(stderr, "zybo-synth: kein ACK\n"); return 1; }
     } else { usage(); return 1; }
     return 0;
 }
