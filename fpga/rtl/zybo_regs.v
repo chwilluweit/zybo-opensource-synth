@@ -4,6 +4,7 @@
 //  0x00   ID       R       0x5A59424F ("ZYBO")
 //  0x04   CTRL     RW      [0] 1 = LEDs vom Mustergenerator, 0 = aus LED-Register
 //                          [2:1] Muster (0 Zähler, 1 Lauflicht, 2 Pingpong, 3 Blinken)
+//                          [3]   nur im Synth-Design: LEDs zeigen aktive Stimmen
 //  0x08   LED      RW      [3:0] LED-Wert im Handbetrieb
 //  0x0C   BRIGHT   RW      Helligkeit, 4 x 8 Bit (LED0 in [7:0])
 //  0x10   DIV      RW      Tick-Periode in Takten bei 100 MHz
@@ -12,7 +13,9 @@
 //  0x1C   SCRATCH  RW      frei, zum Testen
 `default_nettype none
 
-module zybo_regs (
+module zybo_regs #(
+    parameter [31:0] CTRL_RESET = 32'h0000_0003
+) (
     input  wire        clk,
     input  wire        rst_n,
 
@@ -42,7 +45,7 @@ module zybo_regs (
 
     always @(posedge clk) begin
         if (!rst_n) begin
-            ctrl       <= 32'h0000_0003;    // Mustergenerator an, Lauflicht
+            ctrl       <= CTRL_RESET;       // Standard: Mustergenerator an, Lauflicht
             led_value  <= 32'h0;
             brightness <= 32'hFFFF_FFFF;
             div        <= 32'd25_000_000;   // 4 Ticks pro Sekunde

@@ -62,7 +62,10 @@ auf die Karte, also mit `make linux` und neu schreiben.
 
 ## Ausprobieren
 
-Nach dem Booten läuft sofort ein Lauflicht, das S30fpga geladen hat. Dann:
+Nach dem Booten läuft sofort ein Lauflicht, das S30fpga geladen hat. Hast du
+schon `make synth` gebaut, kommt stattdessen der Synth-Bitstream aus Schritt 4
+ins Image. Er enthält dieselben Register, nur zeigen die LEDs dann die aktiven
+Stimmen an, bis du mit `zybo-ctl pattern` oder `zybo-ctl led` umschaltest. Dann:
 
 ```
 # zybo-ctl info

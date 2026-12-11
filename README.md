@@ -9,7 +9,7 @@ Schritt für Schritt ein Demo für das **originale Digilent Zybo**
 | 1 | openXC7-Toolchain, LED-Muster aus reiner FPGA-Logik | gebaut, auf Hardware ungetestet |
 | 2 | Minimales Linux (Buildroot, U-Boot SPL), SSH über RJ45 | geschrieben, auf Hardware ungetestet |
 | 3 | AXI-Lite-Cores im FPGA, gesteuert von einem Linux-Programm | geschrieben, simuliert, auf Hardware ungetestet |
-| 4 | Synthesizer im FPGA, Audiocodec SSM2603, Weboberfläche | geplant |
+| 4 | Synthesizer im FPGA, Audiocodec SSM2603, Weboberfläche | geschrieben, simuliert, auf Hardware ungetestet |
 
 Verwendete Open-Source-Werkzeuge: [Yosys](https://github.com/YosysHQ/yosys),
 [openXC7/nextpnr](https://github.com/openXC7/nextpnr),
@@ -25,11 +25,12 @@ source /opt/openxc7/export.sh
 make blinky                         # erzeugt fpga/blinky/blinky.bit
 make program-blinky                 # lädt per JTAG über das USB-Kabel
 
-make axi_demo                       # AXI-Cores für Schritt 3
+make synth                          # Synthesizer (Schritt 4)
 make linux                          # SD-Karten-Image mit Buildroot
+# SD-Karte schreiben, booten, dann im Browser: http://zybo.local/
 ```
 
-Details: [Schritt 1](docs/01-toolchain-und-blinky.md), [Schritt 2](docs/02-linux.md), [Schritt 3](docs/03-axi.md)
+Details: [Schritt 1](docs/01-toolchain-und-blinky.md), [Schritt 2](docs/02-linux.md), [Schritt 3](docs/03-axi.md), [Schritt 4](docs/04-synth.md)
 
 ## Aufbau
 
@@ -39,6 +40,7 @@ fpga/common/        gemeinsames Makefile für den openXC7-Ablauf
 fpga/constraints/   Pinbelegung des Zybo (Referenz)
 fpga/blinky/        Schritt 1
 fpga/axi_demo/      Schritt 3: Top-Level mit PS7 und AXI
+fpga/synth/         Schritt 4: Synthesizer-Top-Level
 fpga/rtl/           gemeinsame Verilog-Cores
 fpga/sim/           Testbenches (Icarus Verilog)
 linux/              Buildroot-Erweiterung (Schritt 2 und 3)

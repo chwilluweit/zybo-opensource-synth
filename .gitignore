@@ -7,3 +7,5 @@ build/
 *.bin
 *.vvp
 *.vcd
+synth.txt
+synth.wav

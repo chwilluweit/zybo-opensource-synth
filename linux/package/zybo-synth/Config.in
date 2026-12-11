@@ -1,0 +1,4 @@
+config BR2_PACKAGE_ZYBO_SYNTH
+	bool "zybo-synth"
+	help
+	  Kommandozeile und CGI für den FPGA-Synthesizer aus fpga/synth.

@@ -16,3 +16,12 @@
 		interrupts = <0 29 4>;	// IRQ_F2P[0] = GIC-ID 61
 	};
 };
+
+// I2C0 des PS geht über EMIO durch die PL auf die Pins des Audiocodecs
+// SSM2603 (Adresse 0x1A). Funktioniert nur mit dem Synth-Bitstream.
+// Der Codec wird aus dem Userspace konfiguriert (codec-init), deshalb
+// hängt hier kein Codec-Treiber dran.
+&i2c0 {
+	status = "okay";
+	clock-frequency = <100000>;
+};

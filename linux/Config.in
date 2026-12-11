@@ -1,1 +1,2 @@
 source "$BR2_EXTERNAL_ZYBO_PATH/package/zybo-ctl/Config.in"
+source "$BR2_EXTERNAL_ZYBO_PATH/package/zybo-synth/Config.in"

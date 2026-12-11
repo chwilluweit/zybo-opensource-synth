@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zybo-Synth</title>
+<style>
+  :root { --bg:#16181d; --panel:#20232a; --fg:#e8e8e8; --dim:#9aa0a6; --acc:#4fb3a9; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui, sans-serif; background:var(--bg); color:var(--fg); }
+  header { padding:16px 24px; display:flex; align-items:baseline; gap:16px; flex-wrap:wrap; }
+  h1 { margin:0; font-size:20px; font-weight:600; }
+  #status { color:var(--dim); font-size:14px; }
+  #status.err { color:#f28b82; }
+  main { padding:0 24px 24px; max-width:1000px; }
+  .panel { background:var(--panel); border-radius:8px; padding:16px; margin-bottom:16px; }
+  .controls { display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:16px; }
+  label { display:block; font-size:13px; color:var(--dim); margin-bottom:4px; }
+  label span { color:var(--fg); float:right; font-variant-numeric:tabular-nums; }
+  input[type=range] { width:100%; accent-color:var(--acc); }
+  .waves { display:flex; gap:6px; flex-wrap:wrap; }
+  .waves button { flex:1; padding:8px; border:1px solid #3a3f47; background:transparent;
+                  color:var(--fg); border-radius:6px; cursor:pointer; }
+  .waves button.on { background:var(--acc); border-color:var(--acc); color:#0b1513; }
+  .voices { display:flex; gap:8px; align-items:center; font-size:13px; color:var(--dim); }
+  .voices i { width:12px; height:12px; border-radius:50%; background:#3a3f47; display:inline-block; }
+  .voices i.on { background:var(--acc); }
+  #kbd { position:relative; height:180px; user-select:none; touch-action:none; }
+  .key { position:absolute; top:0; border:1px solid #111; border-radius:0 0 6px 6px; }
+  .white { background:#f4f4f4; height:180px; z-index:1; }
+  .black { background:#222; height:110px; z-index:2; }
+  .key.down { background:var(--acc); }
+  .key small { position:absolute; bottom:6px; left:0; right:0; text-align:center;
+               font-size:11px; color:#888; }
+  .hint { color:var(--dim); font-size:13px; margin-top:8px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Zybo-Synth</h1>
+  <div id="status">verbinde ...</div>
+</header>
+<main>
+  <div class="panel">
+    <div class="controls">
+      <div>
+        <label>Wellenform</label>
+        <div class="waves" id="waves">
+          <button data-w="0">Säge</button><button data-w="1">Rechteck</button>
+          <button data-w="2">Dreieck</button><button data-w="3">Puls</button>
+        </div>
+      </div>
+      <div><label>Lautstärke <span id="vol-v"></span></label>
+        <input type="range" id="vol" min="0" max="255"></div>
+      <div><label>Filter <span id="cut-v"></span></label>
+        <input type="range" id="cut" min="0" max="100"></div>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="controls">
+      <div><label>Attack <span id="a-v"></span></label><input type="range" id="a" min="0" max="2000"></div>
+      <div><label>Decay <span id="d-v"></span></label><input type="range" id="d" min="0" max="2000"></div>
+      <div><label>Sustain <span id="s-v"></span></label><input type="range" id="s" min="0" max="100"></div>
+      <div><label>Release <span id="r-v"></span></label><input type="range" id="r" min="0" max="3000"></div>
+    </div>
+  </div>
+  <div class="panel">
+    <div id="kbd"></div>
+    <div class="hint">Spielen mit Maus, Finger oder Tastatur: A W S E D F T G Z/Y H U J K O L P.
+      Bis zu vier Töne gleichzeitig.
+      <span class="voices" style="float:right">Stimmen <i></i><i></i><i></i><i></i></span></div>
+  </div>
+</main>
+<script>
+const CGI = "/cgi-bin/synth";
+const statusEl = document.getElementById("status");
+
+// Anfragen nacheinander senden, damit Note-on/off nicht überholt werden
+let queue = Promise.resolve();
+function send(params) {
+  const q = new URLSearchParams(params).toString();
+  queue = queue.then(() => fetch(CGI + "?" + q).then(r => r.json()).then(show)
+    .catch(e => { statusEl.textContent = "keine Verbindung: " + e; statusEl.className = "err"; }));
+  return queue;
+}
+
+const fmtMs = v => v >= 1000 ? (v / 1000).toFixed(2) + " s" : Math.round(v) + " ms";
+const sliders = {
+  vol: v => Math.round(v / 2.55) + " %", cut: v => Math.round(v) + " %",
+  a: fmtMs, d: fmtMs, s: v => Math.round(v) + " %", r: fmtMs,
+};
+let lastSamples = null, lastTime = 0, firstState = true;
+
+function show(st) {
+  if (st.error) { statusEl.textContent = st.error; statusEl.className = "err"; return; }
+  statusEl.className = "";
+  const now = performance.now();
+  let rate = "";
+  if (lastSamples !== null && now - lastTime > 500) {
+    const fs = (st.samples - lastSamples) * 256 / ((now - lastTime) / 1000);
+    rate = ", I2S läuft mit " + (fs / 1000).toFixed(1) + " kHz";
+  }
+  if (lastSamples === null || now - lastTime > 500) { lastSamples = st.samples; lastTime = now; }
+  statusEl.textContent = "verbunden" + rate;
+  document.querySelectorAll(".voices i").forEach((el, i) => el.classList.toggle("on", st.active >> i & 1));
+  document.querySelectorAll("#waves button").forEach(b => b.classList.toggle("on", +b.dataset.w === st.wave));
+  if (firstState) {             // Regler einmal auf den Zustand im FPGA setzen
+    for (const k in sliders) { const el = document.getElementById(k); el.value = st[k]; label(k); }
+    firstState = false;
+  }
+}
+
+function label(k) { document.getElementById(k + "-v").textContent = sliders[k](+document.getElementById(k).value); }
+
+// Regler: höchstens alle 50 ms senden
+const timers = {};
+for (const k in sliders) {
+  const el = document.getElementById(k);
+  el.addEventListener("input", () => {
+    label(k);
+    clearTimeout(timers[k]);
+    timers[k] = setTimeout(() => send({ [k]: el.value }), 50);
+  });
+}
+document.querySelectorAll("#waves button").forEach(b => b.addEventListener("click", () => send({ wave: b.dataset.w })));
+
+// ---------------- Tastatur ----------------
+const kbd = document.getElementById("kbd");
+const FIRST = 48;                     // C3
+const KEYS = 29;                      // C3 bis E5
+const keyMap = "awsedftgzhujkolp";    // ab C4
+const noteEls = {};
+const hz = n => 440 * Math.pow(2, (n - 69) / 12);
+const isBlack = n => [1, 3, 6, 8, 10].includes(n % 12);
+
+function layout() {
+  kbd.innerHTML = "";
+  const whites = [...Array(KEYS).keys()].filter(i => !isBlack(FIRST + i)).length;
+  const w = kbd.clientWidth / whites;
+  let x = 0;
+  for (let i = 0; i < KEYS; i++) {
+    const n = FIRST + i, el = document.createElement("div");
+    el.dataset.n = n;
+    if (isBlack(n)) {
+      el.className = "key black";
+      el.style.left = (x - w * 0.3) + "px"; el.style.width = (w * 0.6) + "px";
+    } else {
+      el.className = "key white";
+      el.style.left = x + "px"; el.style.width = w + "px";
+      x += w;
+    }
+    const ki = n - 60;
+    if (ki >= 0 && ki < keyMap.length) el.innerHTML = "<small>" + keyMap[ki].toUpperCase() + "</small>";
+    if (voiceOf[n] !== undefined) el.classList.add("down");
+    kbd.appendChild(el);
+    noteEls[n] = el;
+  }
+}
+
+// Stimmenverwaltung: 4 Stimmen, älteste wird bei Bedarf abgelöst
+const voiceOf = {};                   // Note -> Stimme
+let order = [];                       // belegte Stimmen, älteste zuerst
+function noteOn(n) {
+  if (voiceOf[n] !== undefined) return;
+  let v = [0, 1, 2, 3].find(v => !order.includes(v));
+  if (v === undefined) {
+    v = order.shift();
+    const old = Object.keys(voiceOf).find(k => voiceOf[k] === v);
+    delete voiceOf[old]; noteEls[old] && noteEls[old].classList.remove("down");
+  }
+  voiceOf[n] = v; order.push(v);
+  noteEls[n] && noteEls[n].classList.add("down");
+  send({ v, f: hz(n).toFixed(2), g: 1 });
+}
+function noteOff(n) {
+  const v = voiceOf[n];
+  if (v === undefined) return;
+  delete voiceOf[n]; order = order.filter(x => x !== v);
+  noteEls[n] && noteEls[n].classList.remove("down");
+  send({ v, g: 0 });
+}
+
+const pointerNote = {};
+kbd.addEventListener("pointerdown", e => {
+  const n = e.target.closest(".key")?.dataset.n;
+  if (!n) return;
+  kbd.setPointerCapture(e.pointerId);
+  pointerNote[e.pointerId] = +n; noteOn(+n);
+});
+kbd.addEventListener("pointermove", e => {
+  if (!(e.pointerId in pointerNote)) return;
+  const el = document.elementFromPoint(e.clientX, e.clientY)?.closest(".key");
+  const n = el ? +el.dataset.n : null;
+  if (n !== null && n !== pointerNote[e.pointerId]) {
+    noteOff(pointerNote[e.pointerId]); pointerNote[e.pointerId] = n; noteOn(n);
+  }
+});
+const pointerEnd = e => {
+  if (e.pointerId in pointerNote) { noteOff(pointerNote[e.pointerId]); delete pointerNote[e.pointerId]; }
+};
+kbd.addEventListener("pointerup", pointerEnd);
+kbd.addEventListener("pointercancel", pointerEnd);
+
+document.addEventListener("keydown", e => {
+  if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+  const i = keyMap.indexOf(e.key.toLowerCase() === "y" ? "z" : e.key.toLowerCase());
+  if (i >= 0) noteOn(60 + i);
+});
+document.addEventListener("keyup", e => {
+  const i = keyMap.indexOf(e.key.toLowerCase() === "y" ? "z" : e.key.toLowerCase());
+  if (i >= 0) noteOff(60 + i);
+});
+window.addEventListener("blur", () => Object.keys(voiceOf).forEach(n => noteOff(+n)));
+window.addEventListener("resize", layout);
+
+layout();
+send({});
+setInterval(() => { if (!Object.keys(voiceOf).length) send({}); }, 1000);
+</script>
+</body>
+</html>

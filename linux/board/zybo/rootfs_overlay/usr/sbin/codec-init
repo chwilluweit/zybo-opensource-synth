@@ -1,0 +1,33 @@
+#!/bin/sh
+# Konfiguriert den Audiocodec SSM2603 auf dem Zybo über I2C (Adresse 0x1A).
+# Voraussetzung: Der Synth-Bitstream ist geladen (I2C läuft über EMIO durch
+# die PL, und die PL liefert MCLK/BCLK/LRCLK).
+#
+# Registerformat: 7 Bit Register, 9 Bit Daten -> Byte1 = reg<<1 | d8, Byte2 = d7..d0
+set -e
+ADDR=0x1a
+
+BUS=""
+for d in /sys/bus/i2c/devices/i2c-*; do
+    if grep -q "e0004000" "$d/name" 2>/dev/null; then BUS=${d##*/i2c-}; fi
+done
+[ -n "$BUS" ] || { echo "codec-init: I2C0 (e0004000) nicht gefunden" >&2; exit 1; }
+
+w() {  # w <reg> <9-Bit-Wert>
+    b1=$(( ($1 << 1) | (($2 >> 8) & 1) ))
+    b2=$(( $2 & 0xff ))
+    i2cset -y "$BUS" $ADDR $b1 $b2
+}
+
+w 0x0f 0x000   # Reset
+sleep 1
+w 0x06 0x077   # Power: DAC an, Ausgang noch aus, Rest aus
+w 0x02 0x179   # Kopfhörer L+R 0 dB
+w 0x04 0x012   # Analogpfad: DAC auf Ausgang, Mikrofon stumm
+w 0x05 0x000   # Digitalpfad: DAC nicht stumm
+w 0x07 0x002   # Interface: I2S, 16 Bit, Codec ist Slave
+w 0x08 0x000   # Abtastrate: Normalmodus, 256 fs, "48 kHz"
+sleep 1
+w 0x09 0x001   # Interface aktivieren
+w 0x06 0x067   # Ausgang einschalten
+echo "codec-init: SSM2603 an I2C-Bus $BUS konfiguriert"
