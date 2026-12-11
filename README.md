@@ -6,7 +6,7 @@ Schritt für Schritt ein Demo für das **originale Digilent Zybo**
 
 | Schritt | Inhalt | Status |
 |---|---|---|
-| 1 | openXC7-Toolchain, LED-Muster aus reiner FPGA-Logik | gebaut, auf Hardware ungetestet |
+| 1 | openXC7-Toolchain, LED-Muster aus reiner FPGA-Logik | läuft auf dem Board |
 | 2 | Minimales Linux (Buildroot, U-Boot SPL), SSH über RJ45 | geschrieben, auf Hardware ungetestet |
 | 3 | AXI-Lite-Cores im FPGA, gesteuert von einem Linux-Programm | geschrieben, simuliert, auf Hardware ungetestet |
 | 4 | Synthesizer im FPGA, Audiocodec SSM2603, Weboberfläche | geschrieben, simuliert, auf Hardware ungetestet |
