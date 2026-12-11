@@ -41,7 +41,12 @@ Was dabei passiert (siehe `fpga/common/openXC7.mk`):
    ersten Mal erzeugt und dauert ein paar Minuten.
 2. `yosys … synth_xilinx` → `blinky.json`
 3. `nextpnr-xilinx` → `blinky.fasm`
-4. `fpga-as` → `blinky.bit`
+4. `fpga-as` → `blinky.bit`. Fehlt `fpga-as`, nimmt das Makefile automatisch
+   den älteren Weg `fasm2frames` + `xc7frames2bit`. Das Ergebnis ist dasselbe.
+
+Ein Durchlauf dauert beim ersten Mal ein paar Minuten wegen der Chip-Datenbank,
+danach unter einer Minute. Der Takt ist mit 125 MHz eingetragen, der Blinky
+schafft laut nextpnr etwa 370 MHz.
 
 ## 3. Aufs Board laden
 

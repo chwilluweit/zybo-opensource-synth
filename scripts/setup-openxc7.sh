@@ -33,8 +33,28 @@ fi
 
 mkdir -p work
 cd work
-INSTALL_PREFIX="$INSTALL_PREFIX" JOBS="$JOBS" \
-    bash ../toolchain-installer/toolchain-sources-builder.sh all
+if ! INSTALL_PREFIX="$INSTALL_PREFIX" JOBS="$JOBS" \
+    bash ../toolchain-installer/toolchain-sources-builder.sh all; then
+    # Der letzte Teil, fpga-as, wird mit Bazel gebaut und lädt dafür Module
+    # aus dem Netz. Scheitert nur dieser Teil, reichen die übrigen Werkzeuge:
+    # Das Makefile weicht dann auf fasm2frames + xc7frames2bit aus.
+    if [ -x "$INSTALL_PREFIX/bin/nextpnr-xilinx" ] && [ -x "$INSTALL_PREFIX/bin/xc7frames2bit" ]; then
+        echo
+        echo "WARNUNG: Der Build ist zum Schluss gescheitert (vermutlich fpga-as)."
+        echo "Yosys, nextpnr und Project X-Ray sind installiert, das reicht zum Bauen."
+        if [ ! -f "$INSTALL_PREFIX/export.sh" ]; then
+            cat > "$INSTALL_PREFIX/export.sh" <<EOT
+export PATH="$INSTALL_PREFIX/venv/bin:$INSTALL_PREFIX/bin:\$PATH"
+export NEXTPNR_XILINX_DIR="$INSTALL_PREFIX"
+export NEXTPNR_XILINX_PYTHON_DIR="$INSTALL_PREFIX/lib/python"
+export PRJXRAY_DB_DIR="$INSTALL_PREFIX/share/nextpnr/prjxray-db"
+EOT
+        fi
+    else
+        echo "FEHLER: Der Toolchain-Build ist gescheitert, siehe Ausgabe oben." >&2
+        exit 1
+    fi
+fi
 
 echo
 echo "Fertig. Aktivieren mit:"

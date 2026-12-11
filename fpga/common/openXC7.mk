@@ -1,5 +1,6 @@
 # Aus openXC7/demo-projects übernommen (BSD-3-Clause, Copyright (c) 2022, Hans Baier).
-# Siehe fpga/common/LICENSE.openXC7-demo-projects. Einzige Änderung: CHIPDB-Standardpfad.
+# Siehe fpga/common/LICENSE.openXC7-demo-projects. Änderungen: CHIPDB-Standardpfad,
+# Rückfallweg ohne fpga-as.
 
 OPENXC7_MK_DIR := $(abspath $(dir $(lastword $(MAKEFILE_LIST))))
 
@@ -111,21 +112,20 @@ ${PROJECT}.bit: ${PROJECT}.fasm
 	@test -d "${PRJXRAY_DB_DIR}/${FAMILY}" || { \
 	    printf '%s\n' \
 	        "error: ${PRJXRAY_DB_DIR}/${FAMILY} is not a directory." \
-	        "  fpga-as reads the prjxray database. Source the toolchain's" \
-	        "  export.sh or set PRJXRAY_DB_DIR to the database for ${FAMILY}." >&2; \
+	        "  Source the toolchain's export.sh or set PRJXRAY_DB_DIR to the" \
+	        "  prjxray database for ${FAMILY}." >&2; \
 	    exit 1; \
 	}
-	@command -v fpga-as >/dev/null 2>&1 || { \
-	    printf '%s\n' \
-	        "error: fpga-as not found on PATH." \
-	        "  openXC7.mk assembles the bitstream with fpga-as from the" \
-	        "  openXC7/nextpnr toolchain. Source its export.sh (for a source" \
-	        "  build: 'source /opt/openxc7/export.sh'). toolchain-installer" \
-	        "  release 1.0.0 and older predate fpga-as; build the prefix from" \
-	        "  its current main branch." >&2; \
-	    exit 1; \
-	}
-	fpga-as --prjxray_db_path=${PRJXRAY_DB_DIR}/${FAMILY} --part ${PART} $< > $@
+	@# Ergänzung für dieses Repo: Ohne fpga-as (z. B. wenn dessen Bazel-Build
+	@# scheitert) auf den klassischen Weg fasm2frames + xc7frames2bit ausweichen.
+	if command -v fpga-as >/dev/null 2>&1; then \
+	    fpga-as --prjxray_db_path=${PRJXRAY_DB_DIR}/${FAMILY} --part ${PART} $< > $@; \
+	else \
+	    echo "fpga-as nicht gefunden, nutze fasm2frames + xc7frames2bit"; \
+	    fasm2frames --part ${PART} --db-root ${PRJXRAY_DB_DIR}/${FAMILY} $< > ${PROJECT}.frames && \
+	    xc7frames2bit --part_file ${PRJXRAY_DB_DIR}/${FAMILY}/${PART}/part.yaml \
+	        --part_name ${PART} --frm_file ${PROJECT}.frames --output_file $@; \
+	fi
 
 .PHONY: clean
 clean:
