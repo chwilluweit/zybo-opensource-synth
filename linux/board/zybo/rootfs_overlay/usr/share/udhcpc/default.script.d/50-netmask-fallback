@@ -1,0 +1,14 @@
+#!/bin/sh
+# Manche DHCP-Server (z. B. einfache Setups auf einer zweiten PC-Netzwerkkarte)
+# schicken keine Subnetzmaske mit. Dann landet die Adresse als /32 ohne Route
+# auf eth0, und nichts ist erreichbar. In dem Fall nehmen wir /24 an.
+case "$1" in
+  bound|renew)
+    if [ -z "$subnet" ] && [ -n "$ip" ]; then
+        echo "udhcpc: keine Subnetzmaske vom DHCP-Server, nehme /24 an"
+        ip addr del "$ip/32" dev "$interface" 2>/dev/null
+        ip addr replace "$ip/24" dev "$interface"
+    fi
+    ;;
+esac
+exit 0

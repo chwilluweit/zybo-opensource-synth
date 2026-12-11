@@ -59,6 +59,34 @@ Per SSH: `ssh root@zybo.local`. Falls mDNS bei dir nicht geht, zeigt
 `ip addr` auf der seriellen Konsole die IP. Die MAC-Adresse ist fest auf
 `02:5a:79:62:6f:01` gesetzt, damit dein Router immer dieselbe IP vergibt.
 
+### Zybo direkt an einer zweiten Netzwerkkarte des PCs
+
+Ohne Router gibt es drei Wege, von einfach nach aufwendig:
+
+1. **Link-local, ohne jede Konfiguration.** Findet das Zybo keinen
+   DHCP-Server, vergibt es sich nach etwa 30 Sekunden selbst eine Adresse
+   `169.254.x.x` (avahi-autoipd). Stell die PC-Karte im NetworkManager auf
+   „Nur Link-Local“ (IPv4), dann geht `ssh root@zybo.local` und
+   `http://zybo.local/`.
+2. **NetworkManager teilt die Verbindung.** Für die PC-Karte unter IPv4
+   „Mit anderen Rechnern teilen“ wählen. Der PC macht dann DHCP auf dieser
+   Karte, und das Zybo bekommt eine Adresse aus `10.42.0.x`.
+3. **Feste Adresse am Zybo.** In `/etc/network/interfaces` auf dem Board
+   `iface eth0 inet dhcp` ersetzen durch
+
+   ```
+   iface eth0 inet static
+       address 192.168.1.2
+       netmask 255.255.255.0
+       hwaddress ether 02:5a:79:62:6f:01
+   ```
+
+   und `ifdown eth0; ifup eth0` ausführen. Am PC bekommt die Karte zum
+   Beispiel `192.168.1.1/24`.
+
+Schickt ein DHCP-Server keine Subnetzmaske mit, nimmt das Zybo automatisch
+`/24` an. Sonst landet die Adresse als `/32` ohne Route auf `eth0`.
+
 ## 5. Bitstream aus Linux laden
 
 Auf dem PC:
