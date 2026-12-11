@@ -1,0 +1,44 @@
+# Zybo Open-Source-Synth
+
+Wie weit kommt man auf einem Zynq-7010 ganz ohne Vivado? Dieses Repo baut
+Schritt für Schritt ein Demo für das **originale Digilent Zybo**
+(Rückseite: PB200-279 REV B, Chip xc7z010clg400-1):
+
+| Schritt | Inhalt | Status |
+|---|---|---|
+| 1 | openXC7-Toolchain, LED-Muster aus reiner FPGA-Logik | in Arbeit |
+| 2 | Minimales Linux (Buildroot, U-Boot SPL), SSH über RJ45 | geplant |
+| 3 | AXI-Lite-Cores im FPGA, gesteuert von einem Linux-Programm | geplant |
+| 4 | Synthesizer im FPGA, Audiocodec SSM2603, Weboberfläche | geplant |
+
+Verwendete Open-Source-Werkzeuge: [Yosys](https://github.com/YosysHQ/yosys),
+[openXC7/nextpnr](https://github.com/openXC7/nextpnr),
+[Project X-Ray](https://github.com/openXC7/prjxray),
+[fpga-assembler](https://github.com/lromor/fpga-assembler),
+[openFPGALoader](https://github.com/trabucayre/openFPGALoader).
+
+## Schnellstart
+
+```bash
+./scripts/setup-openxc7.sh          # einmalig, dauert eine Weile
+source /opt/openxc7/export.sh
+make blinky                         # erzeugt fpga/blinky/blinky.bit
+make program-blinky                 # lädt per JTAG über das USB-Kabel
+```
+
+Details: [docs/01-toolchain-und-blinky.md](docs/01-toolchain-und-blinky.md)
+
+## Aufbau
+
+```
+scripts/            Setup-Skripte
+fpga/common/        gemeinsames Makefile für den openXC7-Ablauf
+fpga/constraints/   Pinbelegung des Zybo (Referenz)
+fpga/blinky/        Schritt 1
+docs/               Anleitungen pro Schritt
+```
+
+## Lizenz
+
+MIT, siehe [LICENSE](LICENSE). `fpga/common/openXC7.mk` stammt aus
+openXC7/demo-projects und steht unter BSD-3-Clause.
