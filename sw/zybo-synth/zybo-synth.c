@@ -198,7 +198,7 @@ static void i2c_status(void)
 {
     uint32_t v = rd(S_I2C);
     printf("Pins:     SCL=%u SDA=%u\n", v & 1, (v >> 1) & 1);
-    printf("PS/EMIO:  SCL_O=%u SDA_O=%u SCL_T=%u SDA_T=%u (T=1: losgelassen)\n",
+    printf("PS/EMIO:  SCL_O=%u SDA_O=%u SCL_TN=%u SDA_TN=%u (TN=1: PS treibt)\n",
            (v >> 2) & 1, (v >> 3) & 1, (v >> 4) & 1, (v >> 5) & 1);
     printf("Bit-Bang: %s\n", (v & BB_EN) ? "aktiv" : "aus (Pins gehören dem PS)");
 }

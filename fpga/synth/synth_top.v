@@ -84,10 +84,15 @@ module synth_top (
     );
 
     // i2c_bb[0] = 1: Pins werden über AXI-Register gesteuert (Bit-Bang-Ersatz)
+    //
+    // Achtung: Die PS7-Ausgänge *TN sind "Treiber an, low-aktiv" und müssen
+    // für IOBUF.T invertiert werden (so macht es auch der Vivado-Wrapper:
+    // I2C0_SCL_T = ~I2C0_SCL_T_n). Ohne Invertierung zieht der Bus im
+    // Leerlauf beide Leitungen auf 0 -- am Board nachgewiesen.
     wire [2:0] i2c_bb;
-    IOBUF iobuf_scl (.I(i2c_bb[0] ? 1'b0 : scl_o), .T(i2c_bb[0] ? ~i2c_bb[1] : scl_t),
+    IOBUF iobuf_scl (.I(i2c_bb[0] ? 1'b0 : scl_o), .T(i2c_bb[0] ? ~i2c_bb[1] : ~scl_t),
                      .O(scl_i), .IO(ac_scl));
-    IOBUF iobuf_sda (.I(i2c_bb[0] ? 1'b0 : sda_o), .T(i2c_bb[0] ? ~i2c_bb[2] : sda_t),
+    IOBUF iobuf_sda (.I(i2c_bb[0] ? 1'b0 : sda_o), .T(i2c_bb[0] ? ~i2c_bb[2] : ~sda_t),
                      .O(sda_i), .IO(ac_sda));
 
     wire [11:0] reg_waddr, reg_raddr;

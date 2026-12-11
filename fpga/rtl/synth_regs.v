@@ -14,7 +14,8 @@
 //  0x124 + 8*n  GATEn  RW  [0] Taste gedrückt
 //  0x140  I2C      RW      Diagnose und Bit-Bang-Ersatz für I2C zum Codec
 //                          Lesen:  [0] SCL-Pin  [1] SDA-Pin  (Pegel am Pin)
-//                                  [2] SCL_O [3] SDA_O [4] SCL_T [5] SDA_T (vom PS über EMIO)
+//                                  [2] SCL_O [3] SDA_O [4] SCL_TN [5] SDA_TN (vom PS über EMIO,
+//                                  TN = 1: PS treibt die Leitung)
 //                                  [18:16] wie geschrieben
 //                          Schreiben: [16] 1 = Pins vom AXI steuern statt vom PS
 //                                     [17] SCL auf low ziehen  [18] SDA auf low ziehen
