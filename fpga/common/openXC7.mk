@@ -1,11 +1,27 @@
 # Aus openXC7/demo-projects übernommen (BSD-3-Clause, Copyright (c) 2022, Hans Baier).
 # Siehe fpga/common/LICENSE.openXC7-demo-projects. Änderungen: CHIPDB-Standardpfad,
-# Rückfallweg ohne fpga-as.
+# Rückfallweg ohne fpga-as, automatische Toolchain-Suche.
 
 OPENXC7_MK_DIR := $(abspath $(dir $(lastword $(MAKEFILE_LIST))))
 
-NEXTPNR_XILINX_DIR ?= /snap/openxc7/current/opt/nextpnr-xilinx
-PRJXRAY_DB_DIR ?= ${NEXTPNR_XILINX_DIR}/external/prjxray-db
+# Ergänzung für dieses Repo: Ist die Toolchain nicht per export.sh aktiviert,
+# aber unter OPENXC7_PREFIX installiert (Standard von scripts/setup-openxc7.sh),
+# stellt das Makefile die Umgebung selbst ein.
+OPENXC7_PREFIX ?= /opt/openxc7
+ifeq ($(NEXTPNR_XILINX_DIR),)
+ifneq ($(wildcard $(OPENXC7_PREFIX)/bin/nextpnr-xilinx),)
+NEXTPNR_XILINX_DIR := $(OPENXC7_PREFIX)
+PRJXRAY_DB_DIR := $(OPENXC7_PREFIX)/share/nextpnr/prjxray-db
+export PATH := $(OPENXC7_PREFIX)/venv/bin:$(OPENXC7_PREFIX)/bin:$(PATH)
+endif
+endif
+
+ifeq ($(NEXTPNR_XILINX_DIR),)
+$(error openXC7-Toolchain nicht gefunden. Erst ./scripts/setup-openxc7.sh ausführen \
+  (installiert nach $(OPENXC7_PREFIX)) oder OPENXC7_PREFIX=/pfad/zur/toolchain setzen)
+endif
+
+PRJXRAY_DB_DIR ?= ${NEXTPNR_XILINX_DIR}/share/nextpnr/prjxray-db
 
 # The engine's chip database generator and assembler.  Both are part of the
 # openXC7/nextpnr toolchain; the archived nextpnr-xilinx line (0.9.x) has

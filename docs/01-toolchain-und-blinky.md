@@ -21,10 +21,15 @@ baut damit nach `/opt/openxc7`:
 
 Ein anderes Ziel geht mit `INSTALL_PREFIX=$HOME/opt/openxc7 ./scripts/setup-openxc7.sh`.
 
-Danach in jeder Shell, in der du für den Zynq baust:
+Das Makefile findet die Toolchain unter `/opt/openxc7` von selbst. Ein
+`source /opt/openxc7/export.sh` brauchst du nur, wenn du die Werkzeuge
+außerhalb von `make` aufrufen willst. Liegt die Toolchain woanders, gib den
+Pfad mit: `make blinky OPENXC7_PREFIX=$HOME/opt/openxc7`.
+
+Prüfen, ob die Installation fertig ist:
 
 ```bash
-source /opt/openxc7/export.sh
+ls /opt/openxc7/bin/nextpnr-xilinx /opt/openxc7/bin/yosys
 ```
 
 openFPGALoader hast du schon. Die Version aus Debian 13 reicht aus.
