@@ -14,3 +14,7 @@ if [ -f "${PL_BIN}" ]; then
 else
     echo "post-build: kein FPGA-Bitstream gefunden (erst 'make synth' oder 'make axi_demo')"
 fi
+
+# Altlast entfernen: Buildroot löscht Dateien nicht aus dem Zielverzeichnis,
+# wenn sie aus dem Overlay verschwinden. S60synthweb kollidiert mit S90httpd.
+rm -f "${TARGET_DIR}/etc/init.d/S60synthweb"
