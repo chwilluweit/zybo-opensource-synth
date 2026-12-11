@@ -25,3 +25,9 @@
 	status = "okay";
 	clock-frequency = <100000>;
 };
+
+// Die Root-Partition liegt auf der SD-Karte. Ein kurzer Wackler am
+// Card-Detect-Kontakt soll Linux die Karte nicht unter den Füßen wegziehen.
+&sdhci0 {
+	non-removable;
+};
