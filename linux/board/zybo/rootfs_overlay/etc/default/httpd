@@ -1,0 +1,3 @@
+# Wird von /etc/init.d/S90httpd (BusyBox-Paket von Buildroot) gelesen.
+# Webroot der Synth-Oberfläche statt des Standards /var/www/data.
+HTTPD_ARGS="-p 80 -h /var/www"

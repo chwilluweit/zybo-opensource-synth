@@ -1,8 +1,0 @@
-#!/bin/sh
-# Weboberfläche des Synthesizers auf Port 80
-case "$1" in
-  start)   printf "Starte Synth-Weboberfläche: "; httpd -p 80 -h /var/www && echo OK ;;
-  stop)    killall httpd 2>/dev/null ;;
-  restart) "$0" stop; sleep 1; "$0" start ;;
-esac
-exit 0

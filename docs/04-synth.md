@@ -31,7 +31,7 @@ anschließen, booten. Beim Start passiert automatisch:
 
 1. `S30fpga` lädt den Synth-Bitstream.
 2. `S31codec` konfiguriert den Codec über I2C (`codec-init`).
-3. `S60synthweb` startet den Webserver auf Port 80.
+3. `S90httpd` startet den Webserver auf Port 80 mit `/var/www` (eingestellt in `/etc/default/httpd`).
 
 Dann im Browser: **http://zybo.local/**
 
