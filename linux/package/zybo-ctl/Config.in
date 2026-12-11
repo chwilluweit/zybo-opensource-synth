@@ -1,0 +1,4 @@
+config BR2_PACKAGE_ZYBO_CTL
+	bool "zybo-ctl"
+	help
+	  Kommandozeilenwerkzeug für die FPGA-Cores aus fpga/axi_demo.

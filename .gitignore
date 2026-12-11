@@ -4,3 +4,6 @@ build/
 *.frames
 *.bit
 *.bba
+*.bin
+*.vvp
+*.vcd

@@ -9,7 +9,7 @@ per SSH über die RJ45-Buchse, und Linux lädt selbst einen Bitstream in die PL.
 |---|---|---|
 | `boot.bin` | U-Boot SPL (u-boot-xlnx) | Ersetzt den Xilinx-FSBL. Die PS-Initialisierung für das Zybo (`board/xilinx/zynq/zynq-zybo/ps7_init_gpl.c`) liegt in U-Boot unter GPL. Kein Vivado und kein Vitis nötig. |
 | `u-boot.img` | U-Boot | Startet Linux über `extlinux.conf` |
-| `uImage`, `system.dtb` | Xilinx-Linux 6.18 LTS | Devicetree `zynq-zybo.dts` ist im Kernel enthalten |
+| `uImage`, `system.dtb` | Xilinx-Linux 6.18 LTS | Devicetree `zynq-zybo-synth.dts` = `zynq-zybo.dts` aus dem Kernel plus Registerblock für Schritt 3 |
 | `rootfs.ext4` | Buildroot 2026.11 | BusyBox, Dropbear (SSH), Avahi (`zybo.local`), fpgautil, i2c-tools |
 
 Konfiguration: [`linux/configs/zybo_defconfig`](../linux/configs/zybo_defconfig),

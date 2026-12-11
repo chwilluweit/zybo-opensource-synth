@@ -3,6 +3,8 @@
 # FPGA (vorher: source /opt/openxc7/export.sh):
 #     make blinky            Bitstream bauen
 #     make program-blinky    per JTAG laden (JP5 auf JTAG)
+#     make axi_demo          Schritt 3: AXI-Cores (.bit und .bin für Linux)
+#     make sim               Simulation der AXI-Cores (braucht iverilog)
 #
 # Linux:
 #     make linux             Buildroot holen und SD-Karten-Image bauen
@@ -14,7 +16,7 @@ BUILDROOT_DIR     := $(CURDIR)/build/buildroot
 BR_OUT            := $(CURDIR)/build/br-zybo
 BR_MAKE           := $(MAKE) -C $(BUILDROOT_DIR) O=$(BR_OUT) BR2_EXTERNAL=$(CURDIR)/linux
 
-.PHONY: all blinky program-blinky linux linux-menuconfig linux-savedefconfig \
+.PHONY: all blinky program-blinky axi_demo sim linux linux-menuconfig linux-savedefconfig \
         linux-image-info clean
 
 all: blinky
@@ -25,6 +27,12 @@ blinky:
 
 program-blinky:
 	$(MAKE) -C fpga/blinky program
+
+axi_demo:
+	$(MAKE) -C fpga/axi_demo all
+
+sim:
+	$(MAKE) -C fpga/sim
 
 # ---------------- Linux ---------------
 $(BUILDROOT_DIR)/Makefile:
@@ -47,3 +55,5 @@ linux-savedefconfig: $(BR_OUT)/.config
 
 clean:
 	$(MAKE) -C fpga/blinky clean
+	$(MAKE) -C fpga/axi_demo clean
+	$(MAKE) -C fpga/sim clean

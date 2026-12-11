@@ -133,6 +133,7 @@ clean:
 	@rm -f *.frames
 	@rm -f *.fasm
 	@rm -f *.json
+	@rm -f *.bin
 
 .PHONY: pnrclean
 pnrclean:

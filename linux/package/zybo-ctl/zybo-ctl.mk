@@ -1,0 +1,14 @@
+ZYBO_CTL_VERSION = 1.0
+ZYBO_CTL_SITE = $(BR2_EXTERNAL_ZYBO_PATH)/../sw/zybo-ctl
+ZYBO_CTL_SITE_METHOD = local
+ZYBO_CTL_LICENSE = MIT
+
+define ZYBO_CTL_BUILD_CMDS
+	$(TARGET_MAKE_ENV) $(MAKE) $(TARGET_CONFIGURE_OPTS) -C $(@D)
+endef
+
+define ZYBO_CTL_INSTALL_TARGET_CMDS
+	$(TARGET_MAKE_ENV) $(MAKE) -C $(@D) DESTDIR=$(TARGET_DIR) install
+endef
+
+$(eval $(generic-package))

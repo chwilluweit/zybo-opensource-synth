@@ -1,0 +1,18 @@
+// SPDX-License-Identifier: GPL-2.0
+// Zybo mit den eigenen FPGA-Cores aus diesem Repo.
+// Basis ist der Zybo-Devicetree aus dem Kernel.
+#include "zynq-zybo.dts"
+
+/ {
+	model = "Digilent Zybo (Open-Source-Synth)";
+
+	// Registerblock der FPGA-Cores an M_AXI_GP0. Linux stellt ihn als
+	// /dev/uio0 bereit (siehe uio_pdrv_genirq.of_id in extlinux.conf).
+	// Zugriffe sind nur gültig, wenn ein passender Bitstream geladen ist.
+	zybo_pl_regs: pl-regs@40000000 {
+		compatible = "generic-uio";
+		reg = <0x40000000 0x1000>;
+		interrupt-parent = <&intc>;
+		interrupts = <0 29 4>;	// IRQ_F2P[0] = GIC-ID 61
+	};
+};
