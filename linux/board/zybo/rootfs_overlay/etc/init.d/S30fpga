@@ -1,0 +1,12 @@
+#!/bin/sh
+# Lädt beim Start /lib/firmware/zybo_pl.bin in die PL, falls vorhanden.
+BIT=/lib/firmware/zybo_pl.bin
+case "$1" in
+  start)
+    if [ -f "$BIT" ]; then
+        printf "Lade FPGA-Bitstream %s: " "$BIT"
+        /usr/sbin/fpga-load "$BIT" && echo OK || echo FEHLER
+    fi
+    ;;
+esac
+exit 0

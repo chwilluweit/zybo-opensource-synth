@@ -1,0 +1,4 @@
+# Treiber für den Ethernet-PHY RTL8211E auf dem Zybo
+CONFIG_REALTEK_PHY=y
+# Für den Audiocodec (Schritt 4)
+CONFIG_SND_SOC_SSM2602_I2C=y

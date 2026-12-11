@@ -1,0 +1,12 @@
+#!/bin/sh
+# Lädt einen Bitstream in den FPGA-Teil (PL) über den Linux-FPGA-Manager.
+# Aufruf: fpga-load <datei.bin>   (byte-getauschtes .bin, siehe scripts/bit2bin.py)
+set -e
+[ $# -eq 1 ] || { echo "Aufruf: $0 <bitstream.bin>" >&2; exit 1; }
+src=$(readlink -f "$1")
+name=$(basename "$src")
+mkdir -p /lib/firmware
+[ "$src" = "/lib/firmware/$name" ] || cp "$src" "/lib/firmware/$name"
+echo 0 > /sys/class/fpga_manager/fpga0/flags
+echo "$name" > /sys/class/fpga_manager/fpga0/firmware
+echo "FPGA-Status: $(cat /sys/class/fpga_manager/fpga0/state)"

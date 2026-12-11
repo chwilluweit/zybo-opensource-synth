@@ -1,0 +1,9 @@
+auto lo
+iface lo inet loopback
+
+# Das Zybo hat keine feste MAC-Adresse für Linux. Ohne diese Zeile würfelt
+# der Treiber bei jedem Start eine neue, und der DHCP-Server vergibt jedes
+# Mal eine andere IP. 02:... ist eine lokal verwaltete Adresse.
+auto eth0
+iface eth0 inet dhcp
+    hwaddress ether 02:5a:79:62:6f:01
